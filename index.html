@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اِذْكر</title>
+<meta name="apple-mobile-web-app-title" content="اِذْكر">
+<meta name="application-name" content="اِذْكر">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<meta name="claude:search" content="صفحة أذكار على شاشة سوداء. اضغط على الذكر ليتغير وينتقل إلى مكان عشوائي. خط رقعة بلون أخضر داكن متوهج.">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #zikr {
+    position: fixed;
+    background: none; border: 0; padding: 12px;
+    width: max-content; max-width: 85vw;
+    font: 700 clamp(34px, 9vw, 72px)/1.8 'Aref Ruqaa', serif;
+    color: #12a150;
+    text-shadow: 0 0 6px #0b7a3b, 0 0 18px #0b7a3b, 0 0 40px #065f2c;
+    cursor: pointer; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    animation: glow 2.5s ease-in-out infinite alternate, show .6s;
+  }
+  @keyframes glow { to { filter: brightness(1.35) drop-shadow(0 0 14px #0b7a3b); } }
+  @keyframes show { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #zikr { animation: none; } }
+</style>
+</head>
+<body>
+<button id="zikr">سبحان الله</button>
+
+<script>
+  const azkar = [
+    "سبحان الله",
+    "الحمد لله",
+    "الله أكبر",
+    "لا إله إلا الله",
+    "أستغفر الله العظيم وأتوب إليه",
+    "اللهم صلِّ وسلم وبارك على نبينا محمد",
+    "سبحان الله وبحمده، سبحان الله العظيم",
+    "لا حول ولا قوة إلا بالله",
+    "لا إله إلا أنت سبحانك إني كنت من الظالمين",
+    "سبحان الله العظيم",
+    "سبحان الله والحمد لله ولا إله إلا الله والله أكبر",
+    "أستغفر الله",
+    "رب اغفر لي وتب عليّ",
+    "اللهم صلِّ على محمد وعلى آل محمد",
+    "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير",
+    "حسبي الله ونعم الوكيل",
+    "يا حي يا قيوم برحمتك أستغيث",
+    "اللهم إنك عفو تحب العفو فاعفُ عني",
+    "اللهم أعني على ذكرك وشكرك وحسن عبادتك",
+    "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار",
+    "يا مقلب القلوب ثبت قلبي على دينك",
+    "سبحان الله وبحمده عدد خلقه ورضا نفسه وزنة عرشه ومداد كلماته",
+    "اللهم إني أسألك العفو والعافية"
+  ];
+  const el = document.getElementById("zikr");
+  let current = 0;
+
+  function place() {
+    const maxX = Math.max(0, innerWidth - el.offsetWidth);
+    const maxY = Math.max(0, innerHeight - el.offsetHeight);
+    el.style.left = Math.random() * maxX + "px";
+    el.style.top = Math.random() * maxY + "px";
+  }
+
+  el.addEventListener("click", () => {
+    let next;
+    do { next = Math.floor(Math.random() * azkar.length); } while (next === current);
+    current = next;
+    el.textContent = azkar[current];
+    el.style.left = el.style.top = "0px";
+    el.style.animation = "none";
+    el.offsetWidth; // restart the fade
+    el.style.animation = "";
+    place();
+  });
+
+  function center() {
+    el.style.left = (innerWidth - el.offsetWidth) / 2 + "px";
+    el.style.top = (innerHeight - el.offsetHeight) / 2 + "px";
+  }
+  document.fonts.ready.then(center);
+  addEventListener("resize", center);
+
+  // أيقونة الشاشة الرئيسية: كلمة اذكر في النص على خلفية سوداء
+  function addLink(rel, href) {
+    const l = document.createElement("link");
+    l.rel = rel; l.href = href;
+    document.head.appendChild(l);
+  }
+  document.fonts.load("700 170px 'Aref Ruqaa'", "اِذْكر").finally(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const x = c.getContext("2d");
+    x.fillStyle = "#000"; x.fillRect(0, 0, 512, 512);
+    x.font = "700 170px 'Aref Ruqaa', serif";
+    x.direction = "rtl"; x.textAlign = "center";
+    const m = x.measureText("اِذْكر");
+    const y = 256 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    x.fillStyle = "#12a150"; x.shadowColor = "#0b7a3b";
+    for (const blur of [60, 30, 10]) { x.shadowBlur = blur; x.fillText("اِذْكر", 256, y); }
+    const png = c.toDataURL("image/png");
+    addLink("apple-touch-icon", png);
+    addLink("icon", png);
+    const manifest = {
+      name: "اِذْكر", short_name: "اِذْكر", display: "standalone",
+      start_url: location.href, background_color: "#000000", theme_color: "#000000",
+      icons: [{ src: png, sizes: "512x512", type: "image/png" }]
+    };
+    addLink("manifest", "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest)));
+  });
+</script>
+</body>
+</html>

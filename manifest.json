@@ -1,0 +1,11 @@
+{
+  "id": "/oztor/",
+  "name": "أذكار",
+  "short_name": "أذكار",
+  "description": "الأذكار والأدعية اليومية",
+  "start_url": "/oztor/",
+  "scope": "/oztor/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16845b"
+}

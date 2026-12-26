@@ -29,7 +29,7 @@
   @keyframes show { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #zikr { animation: none; } }
   nav { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top,0px) + 12px); inset-inline: 0; display: flex; justify-content: center; gap: 12px; }
-  nav button, #back { font: 700 19px 'Aref Ruqaa', serif; color: #12a150; background: #000; border: 1px solid #0b7a3b; border-radius: 30px; padding: 6px 18px; box-shadow: 0 0 10px #065f2c; }
+  nav button, #back, #undo { font: 700 19px 'Aref Ruqaa', serif; color: #12a150; background: #000; border: 1px solid #0b7a3b; border-radius: 30px; padding: 6px 18px; box-shadow: 0 0 10px #065f2c; }
   #mode { position: fixed; z-index: 2; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top,0px) + 74px) 16px calc(env(safe-area-inset-bottom,0px) + 16px); box-sizing: border-box; font-family: 'Aref Ruqaa', serif; color: #12a150; user-select: none; -webkit-user-select: none; }
   #mode[hidden] { display: none; }
   #card { flex: 1; min-height: 0; width: 100%; max-width: 640px; overflow-y: auto; display: flex; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -41,17 +41,30 @@
   #water { position: absolute; bottom: 0; left: 0; right: 0; height: 0; background: #0b7a3b; transition: height .3s; }
   #num { position: relative; line-height: 92px; color: #fff; font-size: 22px; text-align: center; }
   #pos { font-size: 15px; }
+  #welcome { position: fixed; z-index: 5; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; box-sizing: border-box; font-family: 'Aref Ruqaa', serif; color: #12a150; text-align: center; }
+  #welcome[hidden] { display: none; }
+  #welcome h1 { margin: 0; font-size: 56px; text-shadow: 0 0 18px #0b7a3b; }
+  #welcome input, #welcome button { font: 700 20px 'Aref Ruqaa', serif; border: 1px solid #0b7a3b; border-radius: 30px; padding: 10px 22px; background: #000; color: #12a150; }
+  #welcome input { width: min(280px, 100%); text-align: center; }
+  #welcome p { margin: 0; font-size: 14px; opacity: .8; }
 </style>
 </head>
 <body>
 <button id="zikr">سبحان الله</button>
 
+<div id="welcome" hidden>
+  <h1>اِذْكر</h1>
+  <label for="name" style="font-size:28px">تحب نناديك إيه؟</label>
+  <input id="name" type="text" maxlength="40" placeholder="اكتب اسمك هنا" autocomplete="given-name" enterkeyhint="go">
+  <button id="enter">ادخل</button>
+  <p>اسمك هيوصل لصاحب الموقع</p>
+</div>
 <nav><button id="am">أذكار الصباح</button><button id="pm">أذكار المساء</button></nav>
 <div id="mode" hidden>
   <div id="pos"></div>
   <button id="card"><span id="text"></span></button>
   <div id="cup" aria-live="polite"><div id="water"></div><div id="num"></div></div>
-  <button id="back">رجوع</button>
+  <div style="display:flex;gap:12px"><button id="undo">↩ السابق</button><button id="back">الرئيسية</button></div>
 </div>
 
 <script>
@@ -112,6 +125,7 @@
   // [النص، عدد المرات، الوقت: am أو pm أو الاثنين]
   const B = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ ";
   const wird = [
+    ["اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",1],
     ["اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء لك بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت",1],
     [B+"قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ",3],
     [B+"قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",3],
@@ -154,6 +168,12 @@
   $("am").onclick = () => open("am");
   $("pm").onclick = () => open("pm");
   $("back").onclick = () => { clearTimeout(timer); $("mode").hidden = true; };
+  $("undo").onclick = () => {
+    clearTimeout(timer); busy = false;
+    if (n > 0) n--;
+    else if (i > 0) { i--; n = list[i][1] - 1; }
+    draw(); $("card").scrollTop = 0;
+  };
   $("card").onclick = () => {
     if (busy || !list[i]) return;
     n++; draw();
@@ -164,6 +184,49 @@
       timer = setTimeout(() => { i++; n = 0; busy = false; draw(); $("card").scrollTop = 0; }, 600);
     }
   };
+
+  // صوت كليك ماوس واطي: الضغطة ثم الرفعة
+  let audio;
+  function noise(freq, q, d, v, delay = 0) {
+    const n = Math.ceil(audio.sampleRate * d), buf = audio.createBuffer(1, n, audio.sampleRate), x = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q; g.gain.value = v;
+    src.connect(f).connect(g).connect(audio.destination);
+    src.start(audio.currentTime + delay);
+  }
+  function click() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      noise(1400, 2, .012, .8);
+      noise(1750, 2, .01, .48, .085);
+    } catch (e) {}
+  }
+  document.addEventListener("click", e => { if (e.target.closest("#zikr, #card, #undo")) click(); });
+
+  // صفحة الاسم: تظهر أول مرة فقط، والاسم يتبعت لنموذج جوجل
+  const welcome = document.getElementById("welcome"), nameBox = document.getElementById("name");
+  let seen = false;
+  try { seen = localStorage.getItem("ozkor-welcome") === "1"; } catch (e) {}
+  welcome.hidden = seen && location.hash !== "#test"; // لينك التجربة يظهر الصفحة كل مرة
+  function done() {
+    try { localStorage.setItem("ozkor-welcome", "1"); } catch (e) {}
+    welcome.hidden = true;
+  }
+  function join() {
+    const name = nameBox.value.trim();
+    if (!name) { nameBox.focus(); return; }
+    fetch("https://docs.google.com/forms/d/e/1FAIpQLSfzorFCvX7amzadd3qSYMfhwEHLlQcNgrdBlaSImNyB4hPHzQ/formResponse", {
+      method: "POST", mode: "no-cors", keepalive: true,
+      body: new URLSearchParams({ "entry.259123834": name })
+    }).catch(() => {});
+    try { localStorage.setItem("ozkor-name", name); } catch (e) {}
+    done();
+  }
+  document.getElementById("enter").onclick = join;
+  addEventListener("hashchange", () => location.reload());
+  nameBox.onkeydown = e => { if (e.key === "Enter") join(); };
 
   // أيقونة الشاشة الرئيسية: كلمة اذكر في النص على خلفية سوداء
   function addLink(rel, href) {

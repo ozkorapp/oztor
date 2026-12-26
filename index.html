@@ -307,5 +307,10 @@
     addLink("manifest", "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest)));
   });
 </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script>
 </body>
 </html>

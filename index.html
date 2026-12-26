@@ -28,10 +28,31 @@
   @keyframes glow { to { filter: brightness(1.35) drop-shadow(0 0 14px #0b7a3b); } }
   @keyframes show { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #zikr { animation: none; } }
+  nav { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top,0px) + 12px); inset-inline: 0; display: flex; justify-content: center; gap: 12px; }
+  nav button, #back { font: 700 19px 'Aref Ruqaa', serif; color: #12a150; background: #000; border: 1px solid #0b7a3b; border-radius: 30px; padding: 6px 18px; box-shadow: 0 0 10px #065f2c; }
+  #mode { position: fixed; z-index: 2; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top,0px) + 74px) 16px calc(env(safe-area-inset-bottom,0px) + 16px); box-sizing: border-box; font-family: 'Aref Ruqaa', serif; color: #12a150; user-select: none; -webkit-user-select: none; }
+  #mode[hidden] { display: none; }
+  #card { flex: 1; min-height: 0; width: 100%; max-width: 640px; overflow-y: auto; display: flex; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #text { margin: auto; font-size: clamp(22px, 6vw, 34px); line-height: 2; text-shadow: 0 0 8px #0b7a3b; }
+  #text small { font-size: 15px; opacity: .85; white-space: nowrap; }
+  #card.tap #text { animation: tap .25s; }
+  @keyframes tap { 50% { transform: scale(.95); filter: brightness(1.7); } }
+  #cup { position: relative; flex: none; width: 72px; height: 92px; border: 3px solid #12a150; border-top: 0; border-radius: 4px 4px 22px 22px; overflow: hidden; box-shadow: 0 0 14px #065f2c; }
+  #water { position: absolute; bottom: 0; left: 0; right: 0; height: 0; background: #0b7a3b; transition: height .3s; }
+  #num { position: relative; line-height: 92px; color: #fff; font-size: 22px; text-align: center; }
+  #pos { font-size: 15px; }
 </style>
 </head>
 <body>
 <button id="zikr">سبحان الله</button>
+
+<nav><button id="am">أذكار الصباح</button><button id="pm">أذكار المساء</button></nav>
+<div id="mode" hidden>
+  <div id="pos"></div>
+  <button id="card"><span id="text"></span></button>
+  <div id="cup" aria-live="polite"><div id="water"></div><div id="num"></div></div>
+  <button id="back">رجوع</button>
+</div>
 
 <script>
   const azkar = [
@@ -87,6 +108,62 @@
   }
   document.fonts.ready.then(center);
   addEventListener("resize", center);
+
+  // [النص، عدد المرات، الوقت: am أو pm أو الاثنين]
+  const B = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ ";
+  const wird = [
+    ["اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء لك بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت",1],
+    [B+"قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ",3],
+    [B+"قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",3],
+    [B+"قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ",3],
+    ["أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذا اليوم وخير ما بعده، وأعوذ بك من شر ما في هذا اليوم وشر ما بعده، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر",1,"am"],
+    ["أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذه الليلة وخير ما بعدها، وأعوذ بك من شر ما في هذه الليلة وشر ما بعدها، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر",1,"pm"],
+    ["اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور",1,"am"],
+    ["اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير",1,"pm"],
+    ["اللهم فاطر السموات والأرض، عالم الغيب والشهادة، لا إله إلا أنت، رب كل شيء ومليكه، أعوذ بك من شر نفسي، ومن شر الشيطان وشركه، وأن أقترف على نفسي سوءًا أو أجره إلى مسلم",1],
+    ["اللهم إني أسألك العافية في الدنيا والآخرة، اللهم إني أسألك العفو والعافية في ديني ودنياي وأهلي ومالي، اللهم استر عوراتي وآمن روعاتي، اللهم احفظني من بين يدي ومن خلفي، وعن يميني وعن شمالي، ومن فوقي، وأعوذ بعظمتك أن أغتال من تحتي",1],
+    ["بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم",3],
+    ["رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد صلى الله عليه وسلم نبيًا",3],
+    ["يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله، ولا تكلني إلى نفسي طرفة عين",1],
+    ["أعوذ بكلمات الله التامات من شر ما خلق",1,"pm"],
+    ["سبحان الله وبحمده، عدد خلقه ورضا نفسه وزنة عرشه ومداد كلماته",3,"am"],
+    ["سبحان الله وبحمده",100],
+    ["لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",100,"am"]
+  ];
+  const $ = id => document.getElementById(id);
+  let list = [], i = 0, n = 0, busy = false, timer;
+  function draw() {
+    const d = list[i];
+    $("pos").textContent = d ? (i + 1) + " / " + list.length : "";
+    $("text").textContent = d ? d[0] + " " : "تقبّل الله منك";
+    if (d && d[1] > 1) {
+      const s = document.createElement("small");
+      s.textContent = "(" + d[1] + " مرات)";
+      $("text").appendChild(s);
+    }
+    $("cup").hidden = !d;
+    $("water").style.height = d ? (n / d[1] * 100) + "%" : "0";
+    $("num").textContent = d ? n + "/" + d[1] : "";
+  }
+  function open(time) {
+    clearTimeout(timer);
+    list = wird.filter(d => !d[2] || d[2] === time);
+    i = n = 0; busy = false;
+    $("mode").hidden = false; draw(); $("card").scrollTop = 0;
+  }
+  $("am").onclick = () => open("am");
+  $("pm").onclick = () => open("pm");
+  $("back").onclick = () => { clearTimeout(timer); $("mode").hidden = true; };
+  $("card").onclick = () => {
+    if (busy || !list[i]) return;
+    n++; draw();
+    $("card").classList.remove("tap"); $("card").offsetWidth; $("card").classList.add("tap");
+    if (navigator.vibrate) navigator.vibrate(20);
+    if (n >= list[i][1]) {
+      busy = true;
+      timer = setTimeout(() => { i++; n = 0; busy = false; draw(); $("card").scrollTop = 0; }, 600);
+    }
+  };
 
   // أيقونة الشاشة الرئيسية: كلمة اذكر في النص على خلفية سوداء
   function addLink(rel, href) {

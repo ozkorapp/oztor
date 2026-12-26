@@ -46,7 +46,15 @@
   #welcome h1 { margin: 0; font-size: 56px; text-shadow: 0 0 18px #0b7a3b; }
   #welcome input, #welcome button { font: 700 20px 'Aref Ruqaa', serif; border: 1px solid #0b7a3b; border-radius: 30px; padding: 10px 22px; background: #000; color: #12a150; }
   #welcome input { width: min(280px, 100%); text-align: center; }
-  #welcome p { margin: 0; font-size: 14px; opacity: .8; }
+  #counter { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top,0px) + 62px); inset-inline: 0; display: flex; justify-content: center; align-items: center; gap: 10px; font: 700 16px 'Aref Ruqaa', serif; color: #12a150; pointer-events: none; }
+  #reset { pointer-events: auto; font: inherit; color: inherit; background: #000; border: 1px solid #0b7a3b; border-radius: 20px; padding: 0 12px; }
+  #mode { padding-top: calc(env(safe-area-inset-top,0px) + 106px); }
+  nav { gap: 28px; }
+  nav button { font-size: 22px; line-height: 1.8; padding: 8px 22px; white-space: nowrap; }
+  #counter { top: calc(env(safe-area-inset-top,0px) + 90px); font-size: 18px; gap: 18px; }
+  #reset { padding: 4px 18px; }
+  #mode { padding-top: calc(env(safe-area-inset-top,0px) + 140px); }
+  @media (max-width: 360px) { nav { gap: 14px; } nav button { font-size: 18px; padding: 6px 14px; } }
 </style>
 </head>
 <body>
@@ -57,8 +65,8 @@
   <label for="name" style="font-size:28px">تحب نناديك إيه؟</label>
   <input id="name" type="text" maxlength="40" placeholder="اكتب اسمك هنا" autocomplete="given-name" enterkeyhint="go">
   <button id="enter">ادخل</button>
-  <p>اسمك هيوصل لصاحب الموقع</p>
 </div>
+<div id="counter"><span>ذكرت الله النهارده <b id="total">0</b> مرة</span><button id="reset">تصفير</button></div>
 <nav><button id="am">أذكار الصباح</button><button id="pm">أذكار المساء</button></nav>
 <div id="mode" hidden>
   <div id="pos"></div>
@@ -96,11 +104,17 @@
   const el = document.getElementById("zikr");
   let current = 0;
 
+  // أعلى مكان مسموح للذكر: تحت الأزرار والعداد
+  function topLimit() {
+    return document.getElementById("counter").getBoundingClientRect().bottom + 16;
+  }
+
   function place() {
     const maxX = Math.max(0, innerWidth - el.offsetWidth);
-    const maxY = Math.max(0, innerHeight - el.offsetHeight);
+    const minY = topLimit();
+    const maxY = Math.max(minY, innerHeight - el.offsetHeight - 20);
     el.style.left = Math.random() * maxX + "px";
-    el.style.top = Math.random() * maxY + "px";
+    el.style.top = minY + Math.random() * (maxY - minY) + "px";
   }
 
   el.addEventListener("click", () => {
@@ -117,7 +131,7 @@
 
   function center() {
     el.style.left = (innerWidth - el.offsetWidth) / 2 + "px";
-    el.style.top = (innerHeight - el.offsetHeight) / 2 + "px";
+    el.style.top = Math.max(topLimit(), (innerHeight - el.offsetHeight) / 2) + "px";
   }
   document.fonts.ready.then(center);
   addEventListener("resize", center);
@@ -227,6 +241,40 @@
   document.getElementById("enter").onclick = join;
   addEventListener("hashchange", () => location.reload());
   nameBox.onkeydown = e => { if (e.key === "Enter") join(); };
+
+  // عداد ذكر اليوم: يبدأ من الصفر كل يوم جديد
+  const today = () => new Date().toDateString();
+  let day = today(), total = 0;
+  try {
+    const saved = JSON.parse(localStorage.getItem("ozkor-count"));
+    if (saved && saved.day === day) total = saved.total;
+  } catch (e) {}
+  function count(step) {
+    if (day !== today()) { day = today(); total = 0; }
+    total = Math.max(0, total + step);
+    document.getElementById("total").textContent = total;
+    try { localStorage.setItem("ozkor-count", JSON.stringify({ day, total })); } catch (e) {}
+  }
+  count(0);
+  document.addEventListener("click", e => {
+    if (e.target.closest("#zikr")) count(1);
+    else if (e.target.closest("#card") && !busy && list[i]) count(1);
+    else if (e.target.closest("#undo") && (n > 0 || i > 0)) count(-1);
+  }, true);
+  document.addEventListener("visibilitychange", () => count(0));
+  // ضغطة أولى للتأكيد، والتانية تصفّر
+  const reset = document.getElementById("reset");
+  let armed;
+  reset.onclick = () => {
+    if (armed) {
+      total = 0; count(0);
+      clearTimeout(armed); armed = null;
+      reset.textContent = "تصفير";
+    } else {
+      reset.textContent = "اضغط تاني للتأكيد";
+      armed = setTimeout(() => { armed = null; reset.textContent = "تصفير"; }, 3000);
+    }
+  };
 
   // أيقونة الشاشة الرئيسية: كلمة اذكر في النص على خلفية سوداء
   function addLink(rel, href) {

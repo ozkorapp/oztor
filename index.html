@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head> 
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#16845b">
-<meta name="theme-color" content="#16845b">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>اِذْكر</title>
@@ -58,6 +55,10 @@
   #reset { padding: 4px 18px; }
   #mode { padding-top: calc(env(safe-area-inset-top,0px) + 140px); }
   @media (max-width: 360px) { nav { gap: 14px; } nav button { font-size: 18px; padding: 6px 14px; } }
+  #flame { display: flex; align-items: center; gap: 3px; }
+  #flame svg { width: 20px; height: 24px; fill: #12a150; filter: drop-shadow(0 0 6px #12a150); }
+  #flame.off svg { opacity: .3; filter: none; }
+  #welcome p { margin: 0; max-width: 300px; font-size: 16px; }
 </style>
 </head>
 <body>
@@ -67,9 +68,11 @@
   <h1>اِذْكر</h1>
   <label for="name" style="font-size:28px">تحب نناديك إيه؟</label>
   <input id="name" type="text" maxlength="40" placeholder="اكتب اسمك هنا" autocomplete="given-name" enterkeyhint="go">
+  <p>لما تدوس «ادخل»، صاحب الموقع هيعرف اسمك والأيام اللي بتفتح فيها «اِذْكر».</p>
   <button id="enter">ادخل</button>
+  <p><b>السلسلة المتتالية:</b> كل يوم تكمّل فيه أذكار الصباح والمساء تزيد شعلتك، ولو فاتك يوم تبدأ من جديد.</p>
 </div>
-<div id="counter"><span>ذكرت الله النهارده <b id="total">0</b> مرة</span><button id="reset">تصفير</button></div>
+<div id="counter"><span id="flame" class="off" title="السلسلة المتتالية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c1 5 8 7 8 14a8 8 0 0 1-16 0c0-3 1.500-5 3-6 0 2 1 3 2 3 2-3-1-6 3-11z"/></svg><b id="streak">0</b></span><span>ذكرت الله النهارده <b id="total">0</b> مرة</span><button id="reset">تصفير</button></div>
 <nav><button id="am">أذكار الصباح</button><button id="pm">أذكار المساء</button></nav>
 <div id="mode" hidden>
   <div id="pos"></div>
@@ -162,7 +165,7 @@
     ["لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",100,"am"]
   ];
   const $ = id => document.getElementById(id);
-  let list = [], i = 0, n = 0, busy = false, timer;
+  let period, list = [], i = 0, n = 0, busy = false, timer;
   function draw() {
     const d = list[i];
     $("pos").textContent = d ? (i + 1) + " / " + list.length : "";
@@ -177,6 +180,7 @@
     $("num").textContent = d ? n + "/" + d[1] : "";
   }
   function open(time) {
+    period = time;
     clearTimeout(timer);
     list = wird.filter(d => !d[2] || d[2] === time);
     i = n = 0; busy = false;
@@ -198,7 +202,7 @@
     if (navigator.vibrate) navigator.vibrate(20);
     if (n >= list[i][1]) {
       busy = true;
-      timer = setTimeout(() => { i++; n = 0; busy = false; draw(); $("card").scrollTop = 0; }, 600);
+      timer = setTimeout(() => { i++; n = 0; busy = false; draw(); if (i === list.length) finished(period); $("card").scrollTop = 0; }, 600);
     }
   };
 
@@ -226,7 +230,7 @@
   const welcome = document.getElementById("welcome"), nameBox = document.getElementById("name");
   let seen = false;
   try { seen = localStorage.getItem("ozkor-welcome") === "1"; } catch (e) {}
-  welcome.hidden = seen && location.hash !== "#test"; // لينك التجربة يظهر الصفحة كل مرة
+  welcome.hidden = seen && location.hash.toLowerCase() !== "#test"; // لينك التجربة يظهر الصفحة كل مرة
   function done() {
     try { localStorage.setItem("ozkor-welcome", "1"); } catch (e) {}
     welcome.hidden = true;
@@ -234,11 +238,12 @@
   function join() {
     const name = nameBox.value.trim();
     if (!name) { nameBox.focus(); return; }
-    fetch("https://docs.google.com/forms/d/e/1FAIpQLSfzorFCvX7amzadd3qSYMfhwEHLlQcNgrdBlaSImNyB4hPHzQ/formResponse", {
-      method: "POST", mode: "no-cors", keepalive: true,
-      body: new URLSearchParams({ "entry.259123834": name })
-    }).catch(() => {});
-    try { localStorage.setItem("ozkor-name", name); } catch (e) {}
+    try {
+      localStorage.setItem("ozkor-name", name);
+      localStorage.setItem("ozkor-agree", "1");
+      localStorage.removeItem("ozkor-visit");
+    } catch (e) {}
+    visit();
     done();
   }
   document.getElementById("enter").onclick = join;
@@ -246,7 +251,8 @@
   nameBox.onkeydown = e => { if (e.key === "Enter") join(); };
 
   // عداد ذكر اليوم: يبدأ من الصفر كل يوم جديد
-  const today = () => new Date().toDateString();
+  // اليوم بيتغير الساعة ١٢ بالليل بتوقيت مكة (UTC+3)
+  const today = () => Math.floor((Date.now() + 3 * 3600000) / 86400000);
   let day = today(), total = 0;
   try {
     const saved = JSON.parse(localStorage.getItem("ozkor-count"));
@@ -259,12 +265,34 @@
     try { localStorage.setItem("ozkor-count", JSON.stringify({ day, total })); } catch (e) {}
   }
   count(0);
+
+  // الشعلة: يوم كامل = أذكار الصباح + أذكار المساء
+  let st = { streak: 0, last: 0, day: 0, am: false, pm: false };
+  try { st = Object.assign(st, JSON.parse(localStorage.getItem("ozkor-streak"))); } catch (e) {}
+  function showStreak() {
+    const value = st.last >= today() - 1 ? st.streak : 0;
+    document.getElementById("streak").textContent = value;
+    document.getElementById("flame").classList.toggle("off", !value);
+  }
+  function finished(time) {
+    const d = today();
+    if (st.day !== d) { st.day = d; st.am = st.pm = false; }
+    st[time] = true;
+    if (st.am && st.pm && st.last !== d) {
+      st.streak = st.last === d - 1 ? st.streak + 1 : 1;
+      st.last = d;
+    }
+    try { localStorage.setItem("ozkor-streak", JSON.stringify(st)); } catch (e) {}
+    showStreak();
+  }
+  showStreak();
+  setInterval(() => { count(0); showStreak(); }, 60000);
   document.addEventListener("click", e => {
     if (e.target.closest("#zikr")) count(1);
     else if (e.target.closest("#card") && !busy && list[i]) count(1);
     else if (e.target.closest("#undo") && (n > 0 || i > 0)) count(-1);
   }, true);
-  document.addEventListener("visibilitychange", () => count(0));
+  document.addEventListener("visibilitychange", () => { count(0); showStreak(); });
   // ضغطة أولى للتأكيد، والتانية تصفّر
   const reset = document.getElementById("reset");
   let armed;
@@ -278,6 +306,30 @@
       armed = setTimeout(() => { armed = null; reset.textContent = "تصفير"; }, 3000);
     }
   };
+
+  // تسجيل الزيارة: مرة كل يوم، ولمن رأى التنبيه ووافق فقط
+  function send(value) {
+    fetch("https://docs.google.com/forms/d/e/1FAIpQLSfzorFCvX7amzadd3qSYMfhwEHLlQcNgrdBlaSImNyB4hPHzQ/formResponse", {
+      method: "POST", mode: "no-cors", keepalive: true,
+      body: new URLSearchParams({ "entry.259123834": value })
+    }).catch(() => {});
+  }
+  function visit() {
+    try {
+      if (localStorage.getItem("ozkor-agree") !== "1") return;
+      if (localStorage.getItem("ozkor-visit") === String(today())) return;
+      let id = localStorage.getItem("ozkor-id");
+      if (!id) { id = String(Math.floor(1000 + Math.random() * 9000)); localStorage.setItem("ozkor-id", id); }
+      send(localStorage.getItem("ozkor-name") + " #" + id);
+      localStorage.setItem("ozkor-visit", String(today()));
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) visit(); });
+  try {
+    welcome.hidden = localStorage.getItem("ozkor-agree") === "1" && location.hash.toLowerCase() !== "#test";
+    nameBox.value = localStorage.getItem("ozkor-name") || "";
+  } catch (e) {}
+  visit();
 
   // أيقونة الشاشة الرئيسية: كلمة اذكر في النص على خلفية سوداء
   function addLink(rel, href) {
@@ -306,11 +358,6 @@
     };
     addLink("manifest", "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest)));
   });
-</script>
-  <script>
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js");
-}
 </script>
 </body>
 </html>

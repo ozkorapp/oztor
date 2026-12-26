@@ -68,7 +68,7 @@
   <h1>اِذْكر</h1>
   <label for="name" style="font-size:28px">تحب نناديك إيه؟</label>
   <input id="name" type="text" maxlength="40" placeholder="اكتب اسمك هنا" autocomplete="given-name" enterkeyhint="go">
-  <p>لما تدوس «ادخل»، صاحب الموقع هيعرف اسمك والأيام اللي بتفتح فيها «اِذْكر».</p>
+  <p>لما تدوس «ادخل»، صاحب الموقع هيعرف اسمك وكل مرة تفتح فيها «اِذْكر».</p>
   <button id="enter">ادخل</button>
   <p><b>السلسلة المتتالية:</b> كل يوم تكمّل فيه أذكار الصباح والمساء تزيد شعلتك، ولو فاتك يوم تبدأ من جديد.</p>
 </div>
@@ -240,7 +240,7 @@
     if (!name) { nameBox.focus(); return; }
     try {
       localStorage.setItem("ozkor-name", name);
-      localStorage.setItem("ozkor-agree", "1");
+      localStorage.setItem("ozkor-agree-visits", "1");
       localStorage.removeItem("ozkor-visit");
     } catch (e) {}
     visit();
@@ -307,7 +307,7 @@
     }
   };
 
-  // تسجيل الزيارة: مرة كل يوم، ولمن رأى التنبيه ووافق فقط
+  // تسجيل الزيارة: كل مرة يدخل، ولمن رأى التنبيه ووافق فقط
   function send(value) {
     fetch("https://docs.google.com/forms/d/e/1FAIpQLSfzorFCvX7amzadd3qSYMfhwEHLlQcNgrdBlaSImNyB4hPHzQ/formResponse", {
       method: "POST", mode: "no-cors", keepalive: true,
@@ -316,17 +316,17 @@
   }
   function visit() {
     try {
-      if (localStorage.getItem("ozkor-agree") !== "1") return;
-      if (localStorage.getItem("ozkor-visit") === String(today())) return;
+      if (localStorage.getItem("ozkor-agree-visits") !== "1") return;
+      if (Date.now() - Number(localStorage.getItem("ozkor-visit")) < 30000) return; // يمنع التكرار لو رجع بعد ثواني
       let id = localStorage.getItem("ozkor-id");
       if (!id) { id = String(Math.floor(1000 + Math.random() * 9000)); localStorage.setItem("ozkor-id", id); }
       send(localStorage.getItem("ozkor-name") + " #" + id);
-      localStorage.setItem("ozkor-visit", String(today()));
+      localStorage.setItem("ozkor-visit", String(Date.now()));
     } catch (e) {}
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) visit(); });
   try {
-    welcome.hidden = localStorage.getItem("ozkor-agree") === "1" && location.hash.toLowerCase() !== "#test";
+    welcome.hidden = localStorage.getItem("ozkor-agree-visits") === "1" && location.hash.toLowerCase() !== "#test";
     nameBox.value = localStorage.getItem("ozkor-name") || "";
   } catch (e) {}
   visit();
